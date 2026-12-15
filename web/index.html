@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кратные интегралы — численная лаборатория</title>
+    <meta
+      name="description"
+      content="Учебная лаборатория: двойные и тройные интегралы методами прямоугольников, трапеций, Симпсона и Монте-Карло. Вычисления на C++ в WebAssembly."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="file-warning" class="banner" hidden>
+      Страница открыта как файл. Модуль WebAssembly и графики так не загрузятся. Запустите в каталоге
+      проекта локальный сервер: <code>python3 -m http.server 8000</code> и откройте
+      <code>http://127.0.0.1:8000/web/</code>.
+    </div>
+
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 78 48" aria-hidden="true">
+          <path d="M6 40c0-16 6.2-24 6.2-24S18.4 24 18.4 40" />
+          <path d="M30 40c0-16 6.2-24 6.2-24S42.4 24 42.4 40" />
+          <path d="M54 40c0-16 6.2-24 6.2-24S66.4 24 66.4 40" />
+        </svg>
+        <div>
+          <p class="kicker">Учебная лаборатория численных методов</p>
+          <h1>Кратные интегралы</h1>
+        </div>
+      </div>
+      <p class="lede">
+        Сравнение средних прямоугольников, трапеций, Симпсона и Монте-Карло на двойных и тройных
+        интегралах: значение, погрешность, время и порядок сходимости.
+      </p>
+      <p class="core" id="core-status">Вычислительное ядро C++ загружается…</p>
+    </header>
+
+    <main class="layout">
+      <form id="lab-form" class="panel" novalidate>
+        <section class="card">
+          <h2>Интеграл</h2>
+          <label class="field">
+            <span>Задача</span>
+            <select id="integral" name="integral">
+              <option value="0">№1 · двойной · e^(x+y)</option>
+              <option value="1">№2 · двойной · sin(x+y)</option>
+              <option value="2">№3 · тройной · e^(x+y+z)</option>
+            </select>
+          </label>
+          <div class="formula-card">
+            <p class="badge" id="dim-badge">двойной</p>
+            <p class="formula" id="formula">f(x, y) = e<sup>x+y</sup></p>
+            <p class="symbolic" id="symbolic"></p>
+            <p class="exact-line">
+              Точное значение
+              <strong id="exact-value">…</strong>
+            </p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Область</h2>
+          <p class="hint">Прямоугольник для двойного интеграла и параллелепипед для тройного. Нижняя граница строго меньше верхней.</p>
+          <div class="limits">
+            <fieldset>
+              <legend>X</legend>
+              <div class="pair">
+                <label>от <input id="ax" name="ax" type="text" inputmode="decimal" value="0" autocomplete="off" /></label>
+                <label>до <input id="bx" name="bx" type="text" inputmode="decimal" value="1" autocomplete="off" /></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Y</legend>
+              <div class="pair">
+                <label>от <input id="ay" name="ay" type="text" inputmode="decimal" value="0" autocomplete="off" /></label>
+                <label>до <input id="by" name="by" type="text" inputmode="decimal" value="1" autocomplete="off" /></label>
+              </div>
+            </fieldset>
+            <fieldset id="z-fields">
+              <legend>Z</legend>
+              <div class="pair">
+                <label>от <input id="az" name="az" type="text" inputmode="decimal" value="0" autocomplete="off" /></label>
+                <label>до <input id="bz" name="bz" type="text" inputmode="decimal" value="1" autocomplete="off" /></label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Параметры</h2>
+          <label class="check">
+            <input id="sync" type="checkbox" checked />
+            <span>Одинаковое число отрезков по всем осям</span>
+          </label>
+
+          <div class="field">
+            <span id="n-label">Число отрезков n</span>
+            <div class="chips" id="quad-chips">
+              <button type="button" data-n="4">4</button>
+              <button type="button" data-n="8">8</button>
+              <button type="button" data-n="16">16</button>
+              <button type="button" data-n="32" class="is-on">32</button>
+              <button type="button" data-n="64">64</button>
+            </div>
+            <div class="splits" id="splits">
+              <label>n<sub>x</sub> <input id="nx" type="text" inputmode="numeric" value="32" autocomplete="off" /></label>
+              <label id="ny-field">n<sub>y</sub> <input id="ny" type="text" inputmode="numeric" value="32" autocomplete="off" /></label>
+              <label id="nz-field">n<sub>z</sub> <input id="nz" type="text" inputmode="numeric" value="32" autocomplete="off" /></label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span>Точек Монте-Карло, N</span>
+            <div class="chips" id="mc-chips">
+              <button type="button" data-mc="100">100</button>
+              <button type="button" data-mc="1000">1 000</button>
+              <button type="button" data-mc="10000" class="is-on">10 000</button>
+              <button type="button" data-mc="100000">100 000</button>
+              <button type="button" data-mc="1000000">1 000 000</button>
+            </div>
+            <label class="solo">N <input id="nmc" type="text" inputmode="numeric" value="10000" autocomplete="off" /></label>
+          </div>
+
+          <div class="pair">
+            <label>Повторов M <input id="repeats" type="text" inputmode="numeric" value="100" autocomplete="off" /></label>
+            <label>Seed <input id="seed" type="text" inputmode="numeric" value="42" autocomplete="off" /></label>
+          </div>
+          <button type="button" class="btn ghost" id="random-seed">Случайный seed</button>
+
+          <aside class="note">
+            <p>Для первой проверки хватит 8–16 отрезков и 1 000 точек. Порядок сходимости виден на серии сеток, а не на одном запуске.</p>
+            <p>Больше узлов — выше точность и дольше счёт. У Симпсона число отрезков по каждой оси должно быть чётным: нечётное значение будет увеличено на единицу.</p>
+            <p>У Монте-Карло ошибка одного запуска не обязана убывать. На графике используется RMSE по независимым повторам.</p>
+          </aside>
+          <p class="cost" id="cost"></p>
+        </section>
+
+        <section class="card actions">
+          <h2>Запуск</h2>
+          <p id="alert" class="alert" hidden role="alert"></p>
+          <button type="submit" class="btn primary" id="run-all">Запустить все методы</button>
+          <div class="one-method">
+            <label class="field">
+              <span>Один метод</span>
+              <select id="one-method">
+                <option value="mid">Средние прямоугольники</option>
+                <option value="trap">Трапеции</option>
+                <option value="simp">Симпсон</option>
+                <option value="mc">Монте-Карло</option>
+              </select>
+            </label>
+            <button type="button" class="btn secondary" id="run-one">Запустить выбранный</button>
+          </div>
+          <button type="button" class="btn ghost" id="reset">Сбросить настройки</button>
+          <div class="progress" id="progress" hidden>
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <p class="status" id="status" role="status"></p>
+        </section>
+      </form>
+
+      <div class="results-col">
+        <section class="card" id="results" hidden>
+          <h2>Таблица результатов</h2>
+          <p class="hint" id="table-note"></p>
+          <div class="table-wrap">
+            <table id="result-table">
+              <thead>
+                <tr>
+                  <th>Метод</th>
+                  <th class="num">Численное значение</th>
+                  <th class="num">Точное</th>
+                  <th class="num">Абсолютная погрешность</th>
+                  <th class="num">Относительная погрешность</th>
+                  <th class="num">Время</th>
+                  <th>Узлы или точки</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <ul class="notes" id="notes"></ul>
+        </section>
+
+        <section class="card" id="charts" hidden>
+          <h2>Графики</h2>
+          <p class="hint">
+            Серия для графиков согласована: n<sub>x</sub> = n<sub>y</sub> = n<sub>z</sub>. Шаг h — среднее
+            геометрическое шагов по осям. Таблица выше считается по введённым n<sub>x</sub>, n<sub>y</sub>, n<sub>z</sub>, N и M.
+          </p>
+
+          <figure class="chart-card" id="fig-quad-value">
+            <figcaption>
+              <h3>График 1. Численное решение и точное значение</h3>
+              <p>Квадратурные методы. Горизонтальная линия — точный интеграл.</p>
+            </figcaption>
+            <div class="canvas-wrap"><canvas id="chart-quad-value"></canvas></div>
+          </figure>
+
+          <figure class="chart-card" id="fig-mc-value">
+            <figcaption>
+              <h3>График 1б. Монте-Карло: среднее по повторам</h3>
+              <p>Каждая точка — среднее M независимых запусков, а не один случайный ответ.</p>
+            </figcaption>
+            <div class="canvas-wrap"><canvas id="chart-mc-value"></canvas></div>
+          </figure>
+
+          <figure class="chart-card" id="fig-abs">
+            <figcaption>
+              <h3>График 2. Абсолютная погрешность квадратур</h3>
+              <p>Оси логарифмические, чтобы одновременно были видны методы второго и четвёртого порядка.</p>
+            </figcaption>
+            <div class="canvas-wrap"><canvas id="chart-abs"></canvas></div>
+          </figure>
+
+          <figure class="chart-card" id="fig-rmse">
+            <figcaption>
+              <h3>График 3. Погрешность Монте-Карло</h3>
+              <p>По вертикали — RMSE по повторным запускам, не ошибка одной выборки.</p>
+            </figcaption>
+            <div class="canvas-wrap"><canvas id="chart-rmse"></canvas></div>
+          </figure>
+
+          <figure class="chart-card" id="fig-order">
+            <figcaption>
+              <h3>График 4. Порядок сходимости квадратур</h3>
+              <p>ln(E) от ln(h). Наклон близок к порядку: 2 у прямоугольников и трапеций, 4 у Симпсона.</p>
+            </figcaption>
+            <div class="canvas-wrap"><canvas id="chart-order"></canvas></div>
+          </figure>
+
+          <figure class="chart-card" id="fig-mc-order">
+            <figcaption>
+              <h3>График 5. Порядок сходимости Монте-Карло</h3>
+              <p>ln(RMSE) от ln(N). Теоретический наклон стандартного метода около −0,5.</p>
+            </figcaption>
+            <div class="canvas-wrap"><canvas id="chart-mc-order"></canvas></div>
+          </figure>
+
+          <h3 class="orders-title">Экспериментальный порядок</h3>
+          <p class="hint">Оценка — наклон линейной регрессии в логарифмических координатах. Считает её то же ядро C++.</p>
+          <div class="table-wrap">
+            <table id="order-table">
+              <thead>
+                <tr>
+                  <th>Метод</th>
+                  <th class="num">Порядок</th>
+                  <th class="num">Теория</th>
+                  <th class="num">R²</th>
+                  <th class="num">Точек в регрессии</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card help">
+          <h2>Справка</h2>
+          <details open>
+            <summary>Что сравнивается</summary>
+            <p>
+              Все методы получают одну и ту же область. Квадратуры строятся на прямоугольной сетке,
+              Монте-Карло — на равномерных случайных точках внутри неё. Графики сходимости дополнительно
+              прогоняют несколько уровней сетки и несколько значений N.
+            </p>
+          </details>
+          <details>
+            <summary>Средние прямоугольники</summary>
+            <p>Область делится на равные ячейки. Функция считается в центре каждой ячейки, сумма умножается на площадь или объём ячейки. Весов нет.</p>
+            <p class="math">I ≈ h<sub>x</sub> h<sub>y</sub> Σ f(x<sub>i</sub>*, y<sub>j</sub>*)</p>
+            <p class="math">I ≈ h<sub>x</sub> h<sub>y</sub> h<sub>z</sub> Σ f(x<sub>i</sub>*, y<sub>j</sub>*, z<sub>k</sub>*)</p>
+          </details>
+          <details>
+            <summary>Трапеции</summary>
+            <p>Составная формула трапеций по каждой оси. Одномерный вес: 1/2 в крайних узлах и 1 во внутренних. В кратном интеграле веса перемножаются.</p>
+            <p>На плоскости угол получает 1/4, узел на стороне (но не в углу) — 1/2, внутренний узел — 1. В объёме угол параллелепипеда получает 1/8.</p>
+            <p class="math">I ≈ h<sub>x</sub> h<sub>y</sub> Σ w<sub>i</sub> w<sub>j</sub> f(x<sub>i</sub>, y<sub>j</sub>)</p>
+            <p class="math">I ≈ h<sub>x</sub> h<sub>y</sub> h<sub>z</sub> Σ w<sub>i</sub> w<sub>j</sub> w<sub>k</sub> f(x<sub>i</sub>, y<sub>j</sub>, z<sub>k</sub>)</p>
+          </details>
+          <details>
+            <summary>Симпсон</summary>
+            <p>Составная формула Симпсона. Число отрезков по каждой оси чётное. Одномерные веса: 1 на краях, 4 на нечётных индексах, 2 на чётных внутренних. Итоговый вес — произведение, делитель 9 в двумерном случае и 27 в трёхмерном.</p>
+            <p class="math">I ≈ (h<sub>x</sub> h<sub>y</sub> / 9) Σ w<sub>i</sub> w<sub>j</sub> f(x<sub>i</sub>, y<sub>j</sub>)</p>
+            <p class="math">I ≈ (h<sub>x</sub> h<sub>y</sub> h<sub>z</sub> / 27) Σ w<sub>i</sub> w<sub>j</sub> w<sub>k</sub> f</p>
+            <p>Для многочлена степени не выше 3 по каждой переменной в отдельности формула теоретически точна, пока не мешает округление.</p>
+          </details>
+          <details>
+            <summary>Монте-Карло</summary>
+            <p>В области разбрасывается N точек датчиком <code>std::mt19937</code> и распределением <code>std::uniform_real_distribution</code>. Ответ — объём области, умноженный на среднее значение функции. Seed фиксирует все повторы: повтор с номером r получает свой подseed, поэтому серия воспроизводима.</p>
+            <p class="math">I ≈ V · (1/N) Σ f(x<sub>k</sub>, y<sub>k</sub>, z<sub>k</sub>)</p>
+            <p>По M независимым оценкам I<sub>k</sub> считаются среднее и</p>
+            <p class="math">RMSE = √( (1/M) Σ (I<sub>k</sub> − I<sub>точн</sub>)² )</p>
+          </details>
+          <details>
+            <summary>Погрешность и порядок</summary>
+            <p class="math">E = |I<sub>числ</sub> − I<sub>точн</sub>|</p>
+            <p class="math">E<sub>отн</sub> = E / |I<sub>точн</sub>|</p>
+            <p>Если точное значение равно нулю, относительная погрешность не определена. Для гладких функций ожидается E ~ C h<sup>p</sup> с p = 2 у прямоугольников и трапеций и p = 4 у Симпсона, поэтому график ln E от ln h — почти прямая с наклоном p. У Монте-Карло RMSE ~ C / √N, наклон ln(RMSE) от ln(N) около −0,5.</p>
+            <p>Точки с погрешностью порядка 10<sup>−12</sup> и меньше в логарифмическую регрессию не входят: дальше уже видна машинная точность, а логарифм нуля не существует.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <p>Интегралы считает модуль на C++, собранный в WebAssembly. JavaScript только проверяет ввод и строит графики.</p>
+    </footer>
+    <script src="./vendor/chart.umd.min.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
